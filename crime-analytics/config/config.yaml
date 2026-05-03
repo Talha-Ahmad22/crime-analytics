@@ -1,0 +1,27 @@
+kafka:
+  broker: "kafka:9092"
+  topic: "crime_events"
+  producer_rate_per_sec: 1  # 1 row per second as per requirements
+
+storm:
+  window_size_sec: 300      # 5 minutes sliding window
+  slide_interval_sec: 60    # emit every 1 minute
+  anomaly_threshold: 50     # configured threshold for district crime counts
+
+postgres:
+  host: "postgres"
+  port: 5432
+  user: "postgres"
+  password: "password"
+  db_name: "crime_db"
+
+mongodb:
+  uri: "mongodb://mongo:27017/"
+  db_name: "crime_logs"
+
+paths:
+  crime_data: "/data/crime.csv"
+  police_stations_data: "/data/police_stations.csv"
+  arrests_data: "/data/arrests.csv"
+  violence_data: "/data/violence.csv"
+  sex_offenders_data: "/data/sex_offenders.csv"

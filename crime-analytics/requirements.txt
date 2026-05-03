@@ -1,0 +1,8 @@
+kafka-python
+psycopg2-binary
+pymongo
+streamlit
+pandas
+pyyaml
+pyspark
+streamparse

@@ -1,0 +1,19 @@
+FROM python:3.9-slim
+
+RUN apt-get update && \
+    mkdir -p /usr/share/man/man1 && \
+    apt-get install -y default-jre curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# Download JDBC drivers
+RUN mkdir -p /opt/spark-jars && \
+    curl -o /opt/spark-jars/postgresql-42.6.0.jar https://jdbc.postgresql.org/download/postgresql-42.6.0.jar && \
+    curl -o /opt/spark-jars/mongo-spark-connector_2.12-3.0.2.jar https://repo1.maven.org/maven2/org/mongodb/spark/mongo-spark-connector_2.12/3.0.2/mongo-spark-connector_2.12-3.0.2.jar
+
+ENV SPARK_HOME="/usr/local/lib/python3.9/site-packages/pyspark"
+ENV PATH="$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin"
+ENV PYSPARK_PYTHON="python3"
+
