@@ -9,9 +9,9 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 # Download JDBC drivers
-RUN mkdir -p /opt/spark-jars && \
-    curl -o /opt/spark-jars/postgresql-42.6.0.jar https://jdbc.postgresql.org/download/postgresql-42.6.0.jar && \
-    curl -o /opt/spark-jars/mongo-spark-connector_2.12-3.0.2.jar https://repo1.maven.org/maven2/org/mongodb/spark/mongo-spark-connector_2.12/3.0.2/mongo-spark-connector_2.12-3.0.2.jar
+RUN mkdir -p /opt/spark-jars
+COPY jars/postgresql-42.6.0.jar /opt/spark-jars/postgresql-42.6.0.jar
+COPY jars/mongo-spark-connector_2.12-3.0.2.jar /opt/spark-jars/mongo-spark-connector_2.12-3.0.2.jar
 
 ENV SPARK_HOME="/usr/local/lib/python3.9/site-packages/pyspark"
 ENV PATH="$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin"

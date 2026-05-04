@@ -15,6 +15,8 @@ def load_config():
 def get_spark_session():
     return SparkSession.builder \
         .appName("Crime Analytics Batch Job") \
+        .config("spark.sql.legacy.timeParserPolicy", "LEGACY") \
+        .config("spark.sql.ansi.enabled", "false") \
         .getOrCreate()
 
 def write_to_postgres(df, table_name, config):
@@ -36,14 +38,19 @@ def run_batch():
             return config_path # Docker volume
         return os.path.join(os.path.dirname(__file__), '..', config_path.lstrip('/'))
 
-    crime_df = spark.read.csv(get_path(config['paths']['crime_data']), schema=crime_schema, header=True)
+    crime_df = spark.read.csv(get_path(config['paths']['crime_data']), header=True, inferSchema=True)
+    # Add the uppercase conversion here:
+    crime_df = crime_df.toDF(*[c.upper() for c in crime_df.columns])
+    # Cast Latitude and Longitude to Double for KMeans
+    crime_df = crime_df.withColumn("LATITUDE", col("LATITUDE").cast("double"))
+    crime_df = crime_df.withColumn("LONGITUDE", col("LONGITUDE").cast("double"))
     stations_df = spark.read.csv(get_path(config['paths']['police_stations_data']), schema=police_stations_schema, header=True)
     arrests_df = spark.read.csv(get_path(config['paths']['arrests_data']), schema=arrests_schema, header=True)
     violence_df = spark.read.csv(get_path(config['paths']['violence_data']), schema=violence_schema, header=True)
     sex_offenders_df = spark.read.csv(get_path(config['paths']['sex_offenders_data']), schema=sex_offenders_schema, header=True)
 
     # Clean dates
-    crime_df = crime_df.withColumn("parsed_date", to_timestamp(col("DATE"), "yyyy-MM-dd HH:mm:ss"))
+    crime_df = crime_df.withColumn("parsed_date", to_timestamp(col("Date"), "MM/dd/yyyy hh:mm:ss a"))
     
     # A. Crime Trend Analysis
     trends_df = crime_df.filter(col("parsed_date").isNotNull()) \
@@ -56,7 +63,7 @@ def run_batch():
     write_to_postgres(trends_df, "crime_trends", config)
 
     # B. Arrest Rate Analysis
-    joined_arrests = crime_df.join(arrests_df, on="CASE NUMBER", how="inner")
+    joined_arrests = crime_df.join(arrests_df, on="Case Number", how="inner")
     arrest_rates_df = joined_arrests.groupBy("PRIMARY TYPE", "DISTRICT", "RACE") \
         .agg(
             count("CASE NUMBER").alias("total_crimes"),
